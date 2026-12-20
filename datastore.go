@@ -200,6 +200,7 @@ func (d *Datastore) Query(ctx context.Context, q query.Query) (query.Results, er
 			return d.inefficientOrderQuery(ctx, q, nil)
 		}
 	default:
+		defer iter.Close()
 		var baseOrder query.Order
 		for _, o := range orders {
 			if baseOrder != nil {
@@ -210,7 +211,6 @@ func (d *Datastore) Query(ctx context.Context, q query.Query) (query.Results, er
 				baseOrder = o
 			}
 		}
-		defer iter.Close()
 		return d.inefficientOrderQuery(ctx, q, baseOrder)
 	}
 
