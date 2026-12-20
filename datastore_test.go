@@ -10,6 +10,7 @@ import (
 
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/ipfs/go-datastore"
+	"github.com/ipfs/go-datastore/query"
 	dstest "github.com/ipfs/go-datastore/test"
 )
 
@@ -225,4 +226,21 @@ func TestPebbleWriteOptions(t *testing.T) {
 			t.Fatalf("incorrect batch write options: expected %v, got %v", pebble.Sync, batch.(*Batch).writeOptions)
 		}
 	})
+}
+
+func TestQueryIncompatibleOrdersClosesIterator(t *testing.T) {
+	d, err := NewDatastore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = d.Query(t.Context(), query.Query{
+		Orders: []query.Order{query.OrderByKey{}, query.OrderByKeyDescending{}},
+	})
+	if err == nil {
+		t.Fatal("expected error for incompatible orders")
+	}
+	// If Query leaked the Pebble iterator, Close panics with unclosed iterators.
+	if err := d.Close(); err != nil {
+		t.Fatalf("Close failed after incompatible orders query: %v", err)
+	}
 }
